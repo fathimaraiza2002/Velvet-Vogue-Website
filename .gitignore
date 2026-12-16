@@ -1,0 +1,6 @@
+db.php
+*.sql
+*.sql.gz
+create_admin.php
+test_db.php
+.env
