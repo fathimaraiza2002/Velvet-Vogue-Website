@@ -749,6 +749,101 @@ $productList = $listStmt->get_result();
     <title>Manage Products | Velvet Vogue</title>
 
     <link rel="stylesheet" href="style.css">
+
+    <!-- Layout correction for the Add New Variant rows -->
+    <style>
+        .mp-new-variant-card {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto !important;
+            align-items: end !important;
+            gap: 18px !important;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 18px !important;
+        }
+
+        .mp-new-variant-card .mp-variant-fields {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(150px, 1fr)) !important;
+            align-items: end;
+            gap: 16px !important;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .mp-new-variant-card .mp-field {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch;
+            gap: 7px;
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+        }
+
+        .mp-new-variant-card .mp-field label {
+            display: block;
+            width: 100%;
+            line-height: 1.35;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .mp-new-variant-card .mp-field input:not([type="file"]) {
+            display: block;
+            width: 100% !important;
+            min-width: 0;
+            min-height: 44px;
+            box-sizing: border-box;
+        }
+
+        .mp-new-variant-card .mp-variant-upload input[type="file"] {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            font-size: 13px;
+        }
+
+        .mp-new-variant-card .mp-remove-new-variant {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            justify-self: end;
+            align-self: end;
+            width: auto !important;
+            min-width: 92px;
+            max-width: max-content;
+            flex: 0 0 auto;
+            white-space: nowrap;
+            box-sizing: border-box;
+            padding: 12px 18px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1000px) {
+            .mp-new-variant-card .mp-variant-fields {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
+
+        @media (max-width: 620px) {
+            .mp-new-variant-card {
+                grid-template-columns: minmax(0, 1fr) !important;
+                gap: 14px !important;
+            }
+
+            .mp-new-variant-card .mp-variant-fields {
+                grid-template-columns: minmax(0, 1fr) !important;
+                gap: 13px !important;
+            }
+
+            .mp-new-variant-card .mp-remove-new-variant {
+                justify-self: start;
+            }
+        }
+    </style>
 </head>
 
 <body>
