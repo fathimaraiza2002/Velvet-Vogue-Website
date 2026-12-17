@@ -164,8 +164,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         );
 
         $variants = $_POST["variants"] ?? [];
+        $newVariants = $_POST["new_variants"] ?? [];
 
-        // Validate product details
+        // Validate product details. A new variant can be added below even
+        // when the product does not have any variants saved yet.
         if (
             !$productId || $productId < 1 ||
             $productName === "" ||
@@ -174,10 +176,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             strlen($subcategory) > 100 ||
             $price === false || $price <= 0 ||
             !is_array($variants) ||
-            count($variants) < 1 ||
-            count($variants) > 100
+            !is_array($newVariants) ||
+            count($variants) > 100 ||
+            count($newVariants) > 100
         ) {
-            $error = "Please enter valid product details and keep at least one product variant.";
+            $error = "Please enter valid product details and check the product variants.";
         }
 
         // Check selected category
@@ -201,8 +204,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $categoryCheck->close();
         }
 
-        // Validate variant information
+        // Validate existing and newly added variant information
         $validatedVariants = [];
+        $validatedNewVariants = [];
         $usedCombinations = [];
 
         if ($error === "") {
@@ -253,6 +257,78 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
+        // New rows are optional. Completely blank rows are ignored.
+        if ($error === "") {
+
+            foreach ($newVariants as $newVariantIndex => $variant) {
+
+                if (!is_array($variant)) {
+                    $error = "Check the information entered for each new variant.";
+                    break;
+                }
+
+                $colour = trim($variant["colour"] ?? "");
+                $size = trim($variant["size"] ?? "");
+                $stockInput = trim((string)($variant["stock_quantity"] ?? ""));
+                $imageError = $_FILES["new_variant_image"]["error"][$newVariantIndex] ?? UPLOAD_ERR_NO_FILE;
+
+                $isBlankRow = (
+                    $colour === "" &&
+                    $size === "" &&
+                    $stockInput === "" &&
+                    $imageError === UPLOAD_ERR_NO_FILE
+                );
+
+                if ($isBlankRow) {
+                    continue;
+                }
+
+                $stock = filter_var($stockInput, FILTER_VALIDATE_INT);
+
+                if (
+                    $colour === "" ||
+                    strlen($colour) > 50 ||
+                    $size === "" ||
+                    strlen($size) > 30 ||
+                    $stock === false ||
+                    $stock < 0
+                ) {
+                    $error = "Enter a colour, size and valid stock quantity for each new variant.";
+                    break;
+                }
+
+                $combination = strtolower($colour) . "|" . strtolower($size);
+
+                if (isset($usedCombinations[$combination])) {
+                    $error = "The same colour and size combination cannot be entered twice.";
+                    break;
+                }
+
+                $usedCombinations[$combination] = true;
+
+                $validatedNewVariants[] = [
+                    "form_index" => (string)$newVariantIndex,
+                    "colour" => $colour,
+                    "size" => $size,
+                    "stock" => $stock
+                ];
+            }
+        }
+
+        if (
+            $error === "" &&
+            count($validatedVariants) + count($validatedNewVariants) > 100
+        ) {
+            $error = "A product can have a maximum of 100 variants.";
+        }
+
+        if (
+            $error === "" &&
+            count($validatedVariants) + count($validatedNewVariants) < 1
+        ) {
+            $error = "Keep at least one existing variant or add a new colour and size variant.";
+        }
+
         $uploadDirectory = __DIR__ . "/images/";
         $newMainImage = null;
 
@@ -280,6 +356,30 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $conn->begin_transaction();
 
             try {
+
+                // Read the current main image so a new variant can use it
+                // when a separate variant image is not uploaded.
+                $currentImageStmt = $conn->prepare(
+                    "SELECT main_image FROM products WHERE product_id = ? FOR UPDATE"
+                );
+
+                if (!$currentImageStmt) {
+                    throw new Exception("Unable to check the current product image.");
+                }
+
+                $currentImageStmt->bind_param("i", $productId);
+                $currentImageStmt->execute();
+                $currentImageResult = $currentImageStmt->get_result();
+                $currentProductImageRow = $currentImageResult->fetch_assoc();
+                $currentImageStmt->close();
+
+                if (!$currentProductImageRow) {
+                    throw new Exception("The selected product could not be found.");
+                }
+
+                $defaultVariantImage = $newMainImage !== null
+                    ? $newMainImage
+                    : (string)$currentProductImageRow["main_image"];
 
                 // Update main product details
                 if ($newMainImage !== null) {
@@ -421,6 +521,70 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 $checkVariantStmt->close();
                 $updateVariantStmt->close();
+
+                // Insert any new variants under this same product ID.
+                if (count($validatedNewVariants) > 0) {
+
+                    $insertVariantStmt = $conn->prepare(
+                        "INSERT INTO product_variants
+                            (product_id, colour, size, image_path, stock_quantity)
+                         VALUES (?, ?, ?, ?, ?)"
+                    );
+
+                    if (!$insertVariantStmt) {
+                        throw new Exception("Unable to prepare new product variants.");
+                    }
+
+                    foreach ($validatedNewVariants as $newVariant) {
+
+                        $newVariantImage = $defaultVariantImage;
+                        $formIndex = $newVariant["form_index"];
+                        $newImageError = $_FILES["new_variant_image"]["error"][$formIndex] ?? UPLOAD_ERR_NO_FILE;
+
+                        if ($newImageError !== UPLOAD_ERR_NO_FILE) {
+
+                            $newVariantFile = [
+                                "name" => $_FILES["new_variant_image"]["name"][$formIndex] ?? "",
+                                "type" => $_FILES["new_variant_image"]["type"][$formIndex] ?? "",
+                                "tmp_name" => $_FILES["new_variant_image"]["tmp_name"][$formIndex] ?? "",
+                                "error" => $newImageError,
+                                "size" => $_FILES["new_variant_image"]["size"][$formIndex] ?? 0
+                            ];
+
+                            $uploadedVariantImage = mpUploadImage(
+                                $newVariantFile,
+                                $uploadDirectory
+                            );
+
+                            if ($uploadedVariantImage === false) {
+                                throw new Exception("A new variant image could not be uploaded. Use JPG, PNG or WebP up to 5 MB.");
+                            }
+
+                            $newVariantImage = $uploadedVariantImage;
+                        }
+
+                        if ($newVariantImage === "") {
+                            throw new Exception("Upload a main product image or a separate image for the new variant.");
+                        }
+
+                        $newColour = $newVariant["colour"];
+                        $newSize = $newVariant["size"];
+                        $newStock = $newVariant["stock"];
+
+                        $insertVariantStmt->bind_param(
+                            "isssi",
+                            $productId,
+                            $newColour,
+                            $newSize,
+                            $newVariantImage,
+                            $newStock
+                        );
+
+                        $insertVariantStmt->execute();
+                    }
+
+                    $insertVariantStmt->close();
+                }
 
                 $conn->commit();
 
@@ -826,103 +990,93 @@ $productList = $listStmt->get_result();
                     <!-- Product variants -->
 
                     <div class="mp-variants-heading">
-
                         <h3>Colours, Sizes and Stock</h3>
-
-                        <p>
-                            Update the existing options below. Leave an image field empty to keep its current image.
-                        </p>
-
+                        <p>Update existing options or add a new colour and size option. For accessories without different sizes, enter "One Size".</p>
                     </div>
 
-
                     <?php if (count($editVariants) > 0): ?>
-
                         <div class="mp-variants-list">
-
                             <?php foreach ($editVariants as $variant): ?>
-
                                 <div class="mp-variant-card">
-
                                     <div class="mp-variant-image-wrap">
-
                                         <img src="images/<?php echo rawurlencode(basename($variant["image_path"])); ?>"
                                              alt="<?php echo mpEscape($variant["colour"]); ?> variant"
                                              class="mp-variant-image">
-
                                     </div>
-
-
                                     <div class="mp-variant-fields">
-
                                         <div class="mp-field">
-
                                             <label>Colour</label>
-
                                             <input type="text"
                                                    name="variants[<?php echo (int)$variant["variant_id"]; ?>][colour]"
                                                    maxlength="50"
                                                    required
                                                    value="<?php echo mpEscape($variant["colour"]); ?>">
-
                                         </div>
-
-
                                         <div class="mp-field">
-
                                             <label>Size</label>
-
                                             <input type="text"
                                                    name="variants[<?php echo (int)$variant["variant_id"]; ?>][size]"
                                                    maxlength="30"
                                                    required
                                                    value="<?php echo mpEscape($variant["size"]); ?>">
-
                                         </div>
-
-
                                         <div class="mp-field">
-
                                             <label>Stock Quantity</label>
-
                                             <input type="number"
                                                    name="variants[<?php echo (int)$variant["variant_id"]; ?>][stock_quantity]"
                                                    min="0"
                                                    step="1"
                                                    required
                                                    value="<?php echo (int)$variant["stock_quantity"]; ?>">
-
                                         </div>
-
-
                                         <div class="mp-field mp-variant-upload">
-
-                                            <label>
-                                                Change Variant Image (optional)
-                                            </label>
-
+                                            <label>Change Variant Image (optional)</label>
                                             <input type="file"
                                                    name="variant_image[<?php echo (int)$variant["variant_id"]; ?>]"
                                                    accept="image/jpeg,image/png,image/webp">
-
                                         </div>
-
                                     </div>
-
                                 </div>
-
                             <?php endforeach; ?>
-
                         </div>
-
                     <?php else: ?>
-
                         <p class="mp-empty-message">
-                            No colour and size variants have been recorded for this product.
+                            No colour and size variants have been recorded for this product yet. Add the first variant below.
                         </p>
-
                     <?php endif; ?>
 
+                    <div class="mp-variants-heading">
+                        <h3>Add New Variant</h3>
+                        <p>Enter the colour, size and actual stock quantity. The main product image will be used unless you upload a separate variant image.</p>
+                    </div>
+
+                    <div id="mp-new-variants-list" class="mp-variants-list">
+                        <div class="mp-variant-card mp-new-variant-card">
+                            <div class="mp-variant-fields">
+                                <div class="mp-field">
+                                    <label>Colour</label>
+                                    <input type="text" name="new_variants[0][colour]" maxlength="50" placeholder="e.g. Black">
+                                </div>
+                                <div class="mp-field">
+                                    <label>Size</label>
+                                    <input type="text" name="new_variants[0][size]" maxlength="30" placeholder="e.g. One Size">
+                                </div>
+                                <div class="mp-field">
+                                    <label>Stock Quantity</label>
+                                    <input type="number" name="new_variants[0][stock_quantity]" min="0" step="1" placeholder="Enter stock">
+                                </div>
+                                <div class="mp-field mp-variant-upload">
+                                    <label>Variant Image (optional)</label>
+                                    <input type="file" name="new_variant_image[0]" accept="image/jpeg,image/png,image/webp">
+                                </div>
+                            </div>
+                            <button type="button" class="mp-secondary-button mp-remove-new-variant">Remove</button>
+                        </div>
+                    </div>
+
+                    <button type="button" id="mp-add-variant-row" class="mp-secondary-button">
+                        + Add Another Variant
+                    </button>
 
                     <div class="mp-form-actions">
 
@@ -1140,6 +1294,52 @@ $productList = $listStmt->get_result();
     </main>
 
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const list = document.getElementById("mp-new-variants-list");
+    const addButton = document.getElementById("mp-add-variant-row");
+    let nextIndex = 1;
+
+    if (!list || !addButton) {
+        return;
+    }
+
+    addButton.addEventListener("click", function () {
+        const row = document.createElement("div");
+        row.className = "mp-variant-card mp-new-variant-card";
+        row.innerHTML = `
+            <div class="mp-variant-fields">
+                <div class="mp-field">
+                    <label>Colour</label>
+                    <input type="text" name="new_variants[${nextIndex}][colour]" maxlength="50" placeholder="e.g. Black">
+                </div>
+                <div class="mp-field">
+                    <label>Size</label>
+                    <input type="text" name="new_variants[${nextIndex}][size]" maxlength="30" placeholder="e.g. One Size">
+                </div>
+                <div class="mp-field">
+                    <label>Stock Quantity</label>
+                    <input type="number" name="new_variants[${nextIndex}][stock_quantity]" min="0" step="1" placeholder="Enter stock">
+                </div>
+                <div class="mp-field mp-variant-upload">
+                    <label>Variant Image (optional)</label>
+                    <input type="file" name="new_variant_image[${nextIndex}]" accept="image/jpeg,image/png,image/webp">
+                </div>
+            </div>
+            <button type="button" class="mp-secondary-button mp-remove-new-variant">Remove</button>
+        `;
+        list.appendChild(row);
+        nextIndex++;
+    });
+
+    list.addEventListener("click", function (event) {
+        if (event.target.classList.contains("mp-remove-new-variant")) {
+            event.target.closest(".mp-new-variant-card").remove();
+        }
+    });
+});
+</script>
 
 </body>
 </html>
