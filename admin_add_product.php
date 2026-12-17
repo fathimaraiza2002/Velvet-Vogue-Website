@@ -151,7 +151,7 @@ if (
     $error === "" &&
     !in_array($sizeGuide, $allowedSizeGuides, true)
 ) {
-    $error = "Please select a valid measurement chart.";
+    $error = "Please select a valid size guide.";
 }
 
     // Check the selected category
@@ -415,9 +415,9 @@ $variantStmt->close();
 
 <div class="admin-add-product-page">
 
-    <header class="admin-header">
+  <header class="admin-header">
 
-    <div>
+    <div class="admin-header-brand">
         <h1>Velvet Vogue</h1>
         <p>Product Management</p>
     </div>
@@ -428,10 +428,14 @@ $variantStmt->close();
            class="admin-dashboard-header-button">
             Admin Dashboard
         </a>
-<a href="index.php" class="admin-back-website">
-    Back to Website
-</a>
-        <a href="admin_logout.php" class="admin-logout">
+
+        <a href="index.php"
+           class="admin-back-website">
+            Back to Website
+        </a>
+
+        <a href="admin_logout.php"
+           class="admin-logout">
             Logout
         </a>
 
@@ -486,13 +490,12 @@ $variantStmt->close();
 
             <input type="text" id="subcategory" name="subcategory"
                    maxlength="100" placeholder="Example: Casual Dress">
-<!-- Measurement Chart -->
+<!-- Size Guide -->
 
-<label for="size_guide">Measurement Chart</label>
+<label for="size_guide">Size Guide</label>
 
 <select id="size_guide" name="size_guide">
-
-    <option value="">No Measurement Chart</option>
+<option value="">No Size Guide</option>
 
     <option value="floral-midi">Floral Midi Dress</option>
 

@@ -82,28 +82,31 @@ $unreadCount = $unreadResult->fetch_assoc()["unread_count"];
 
 <div class="admin-messages-page">
 
-   <header class="admin-header">
+  <header class="admin-header">
 
-    <div>
+    <div class="admin-header-brand">
         <h1>Velvet Vogue</h1>
         <p>Customer Message Management</p>
     </div>
 
-<div class="admin-header-buttons">
+    <div class="admin-header-actions">
 
-    <a href="admin_dashboard.php" class="admin-dashboard-button">
-        Admin Dashboard
-    </a>
+        <a href="admin_dashboard.php"
+           class="admin-dashboard-header-button">
+            Admin Dashboard
+        </a>
 
-    <a href="index.php" class="admin-back-website">
-        Back to Website
-    </a>
+        <a href="index.php"
+           class="admin-back-website">
+            Back to Website
+        </a>
 
-    <a href="admin_logout.php" class="admin-logout">
-        Logout
-    </a>
+        <a href="admin_logout.php"
+           class="admin-logout">
+            Logout
+        </a>
 
-</div>
+    </div>
 
 </header>
 <main class="admin-content">

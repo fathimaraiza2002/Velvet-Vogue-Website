@@ -6066,3 +6066,156 @@ main.sales-container .sales-intro {
         flex-wrap: wrap;
     }
 }
+/* Shop page footer mobile alignment */
+@media (max-width: 600px) {
+
+    .site-footer .footer-top {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 10px;
+    }
+
+    .site-footer .footer-top p {
+        text-align: left !important;
+        margin: 0 !important;
+    }
+
+}
+
+/* =========================================
+   COMMON HEADER - ALL FIVE ADMIN PAGES
+========================================= */
+
+.admin-add-product-page .admin-header,
+.admin-messages-page .admin-header,
+.manage-products-page .admin-header,
+.sales-page .admin-header {
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 15px !important;
+
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+
+    padding: 24px 7% !important;
+    box-sizing: border-box;
+
+    background-color: #754630 !important;
+    color: #ffffff !important;
+}
+
+/* Brand name and subtitle */
+
+.admin-header-brand {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.admin-header-brand h1 {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 32px !important;
+    font-weight: 700 !important;
+    line-height: 1.2;
+    margin: 0 0 2px !important;
+    color: #ffffff !important;
+}
+
+.admin-header-brand p {
+    font-size: 15px !important;
+    margin: 0 !important;
+    color: #ffffff !important;
+}
+
+/* Header navigation buttons */
+
+.admin-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    min-width: 0;
+}
+
+.admin-header-actions a {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: auto !important;
+    min-width: 0;
+
+    padding: 12px 20px !important;
+
+    background-color: #ffffff !important;
+    color: #76513e !important;
+
+    border: none !important;
+    border-radius: 6px !important;
+
+    font-family: Arial, sans-serif;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+
+    text-decoration: none !important;
+    text-align: center;
+    white-space: normal;
+    box-sizing: border-box;
+}
+
+.admin-header-actions a:hover {
+    background-color: #f0e7dd !important;
+    color: #5e3e2e !important;
+}
+
+/* MOBILE HEADER */
+
+@media screen and (max-width: 768px) {
+
+    .admin-add-product-page .admin-header,
+    .admin-messages-page .admin-header,
+    .manage-products-page .admin-header,
+    .sales-page .admin-header {
+
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+
+        padding: 20px !important;
+        gap: 14px !important;
+    }
+
+    .admin-header-brand {
+        width: 100%;
+        flex: none;
+    }
+
+    .admin-header-brand h1 {
+        font-size: 28px !important;
+    }
+
+    .admin-header-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        flex-wrap: wrap !important;
+
+        width: 100%;
+        gap: 10px !important;
+    }
+
+    .admin-header-actions a {
+        width: auto !important;
+        padding: 11px 16px !important;
+        font-size: 15px !important;
+    }
+
+}

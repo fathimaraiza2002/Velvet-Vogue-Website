@@ -590,35 +590,33 @@ $productList = $listStmt->get_result();
 <body>
 
 <div class="manage-products-page">
+<header class="admin-header">
 
-    <!-- Admin header -->
-    <header class="admin-header">
+    <div class="admin-header-brand">
+        <h1>Velvet Vogue</h1>
+        <p>Product Management</p>
+    </div>
 
-        <div>
-            <h1>Velvet Vogue</h1>
-            <p>Product Management</p>
-        </div>
+    <div class="admin-header-actions">
 
-        <div class="admin-header-buttons">
+        <a href="admin_dashboard.php"
+           class="admin-dashboard-header-button">
+            Admin Dashboard
+        </a>
 
-            <a href="admin_dashboard.php"
-               class="admin-dashboard-button">
-                Admin Dashboard
-            </a>
+        <a href="index.php"
+           class="admin-back-website">
+            Back to Website
+        </a>
 
-            <a href="index.php"
-               class="admin-back-website">
-                Back to Website
-            </a>
+        <a href="admin_logout.php"
+           class="admin-logout">
+            Logout
+        </a>
 
-            <a href="admin_logout.php"
-               class="admin-logout">
-                Logout
-            </a>
+    </div>
 
-        </div>
-
-    </header>
+</header>
 
     <main class="manage-products-container">
 

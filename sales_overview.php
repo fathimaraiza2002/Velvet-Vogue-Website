@@ -616,30 +616,33 @@ $chartValuesJson = json_encode(
 <div class="sales-page">
 
     <!-- Same header style as Customer Messages -->
-    <header class="admin-header">
+<header class="admin-header">
 
-        <div>
-            <h1>Velvet Vogue</h1>
-            <p>Sales Overview</p>
-        </div>
+    <div class="admin-header-brand">
+        <h1>Velvet Vogue</h1>
+        <p>Sales Overview</p>
+    </div>
 
-        <div class="admin-header-buttons">
+    <div class="admin-header-actions">
 
-            <a href="admin_dashboard.php" class="admin-dashboard-button">
-                Admin Dashboard
-            </a>
+        <a href="admin_dashboard.php"
+           class="admin-dashboard-header-button">
+            Admin Dashboard
+        </a>
 
-            <a href="index.php" class="admin-back-website">
-                Back to Website
-            </a>
+        <a href="index.php"
+           class="admin-back-website">
+            Back to Website
+        </a>
 
-            <a href="admin_logout.php" class="admin-logout">
-                Logout
-            </a>
+        <a href="admin_logout.php"
+           class="admin-logout">
+            Logout
+        </a>
 
-        </div>
+    </div>
 
-    </header>
+</header>
 
     <main class="sales-container">
 

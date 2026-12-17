@@ -693,7 +693,7 @@ elseif ($isAccessories && strpos($productName, 'handbag') !== false) {
         data-guide="<?php echo htmlspecialchars($guideType); ?>"
         onclick="openSizeGuide(this)">
 
-        View Size Measurements
+         Size Guide
 
     </button>
 
@@ -791,7 +791,7 @@ elseif ($isAccessories && strpos($productName, 'handbag') !== false) {
 
 <footer class="site-footer">
 
-    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+    <div class="footer-top">
 
         <h2 style="margin: 0; font-family: Georgia, serif; font-style: italic;">
             Velvet Vogue
